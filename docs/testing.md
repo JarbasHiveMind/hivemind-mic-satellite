@@ -42,7 +42,7 @@ Everything else is genuine production code: the VAD-gated capture loop, encrypti
 
 ## CI
 
-The e2e suite runs on every PR through `.github/workflows/e2e_tests.yml`, which calls the shared `OpenVoiceOS/gh-automations` `build-tests` workflow with `install_extras: e2e` and `test_path: tests/e2e/`. `build_tests.yml` also clean-installs the package across Python 3.10-3.13. `coverage.yml` reports coverage of `hivemind_mic_sat`.
+The e2e suite runs on every PR through `.github/workflows/e2e_tests.yml`, which calls the shared `OpenVoiceOS/gh-automations` `build-tests` workflow with `install_extras: e2e` and `test_path: tests/e2e/`. `build_tests.yml` also clean-installs the package across Python 3.11-3.13. `coverage.yml` reports coverage of `hivemind_mic_sat`.
 
 ---
 [← Deployment](deployment.md) · [Home](index.md) · [Troubleshooting →](troubleshooting.md)
