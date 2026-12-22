@@ -66,13 +66,15 @@ class TTSHandler(BinaryDataCallbacks):
 
 class HiveMindMicrophoneClient:
 
-    def __init__(self, prefer_b64=False, enable_media=True, **kwargs):
+    def __init__(self, prefer_b64=False, enable_media=True,
+                 site_id: Optional[str] = None, **kwargs):
         """
         Initialize the HiveMindMicrophoneClient: configure messaging, playback, microphone, VAD, optional media service, event handlers, and auxiliary services.
         
         Parameters:
             prefer_b64 (bool): If True, prefer base64-encoded audio for TTS responses.
             enable_media (bool): If True, attempt to initialize an AudioService for media playback; failure disables media support.
+            site_id (Optional[str]): Site of this connection; the identity gives it when None.
             **kwargs: Additional keyword arguments forwarded to the HiveMessageBusClient constructor (e.g., connection credentials and identity).
         
         Notes:
@@ -97,7 +99,7 @@ class HiveMindMicrophoneClient:
         self.hm_bus = HiveMessageBusClient(
             bin_callbacks=TTSHandler(self.playback, self.tts_transformers),
             internal_bus=internal, **kwargs)
-        self.hm_bus.connect()
+        self.hm_bus.connect(site_id=site_id)
         self.hm_bus.connected_event.wait()
         LOG.info("== connected to HiveMind")
         self.mic: Microphone = OVOSMicrophoneFactory.create()
@@ -247,7 +249,7 @@ def run(key: str, password: str, host: str, port: int, siteid: str):
     password = password or identity.password
     key = key or identity.access_key
     host = host or identity.default_master
-    identity.siteid = siteid or identity.site_id or "unknown"
+    siteid = siteid or identity.site_id or "unknown"
     port = port or identity.default_port or 5678
 
     if host and not host.startswith("ws://") and not host.startswith("wss://"):
@@ -258,7 +260,8 @@ def run(key: str, password: str, host: str, port: int, siteid: str):
                            "call 'hivemind-client --app mic-satellite set-identity'")
 
     h = HiveMindMicrophoneClient(key=key, host=host, port=port,
-                                 password=password, identity=identity)
+                                 password=password, identity=identity,
+                                 site_id=siteid)
     h.run()
 
 
