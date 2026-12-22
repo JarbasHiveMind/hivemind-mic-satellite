@@ -70,7 +70,7 @@ The Raspberry Pi Zero, and the Zero 2 W, are the target hardware for this satell
 
 ### Recommended OS
 
-Raspberry Pi OS Lite (64-bit for Zero 2 W; 32-bit for Zero W). Install Python 3.10 or later through the official packages or the `deadsnakes` PPA.
+Raspberry Pi OS Lite (64-bit for Zero 2 W; 32-bit for Zero W). Install Python 3.11 or later through the official packages or the `deadsnakes` PPA.
 
 ### Audio hardware
 

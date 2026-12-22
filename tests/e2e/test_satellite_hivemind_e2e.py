@@ -33,8 +33,10 @@ from unittest.mock import patch
 
 import pybase64
 import pytest
+from json_database import JsonStorage
 from ovos_bus_client.message import Message
 from ovos_plugin_manager.utils.tts_cache import hash_sentence
+from hivemind_bus_client.identity import NodeIdentity
 from hivemind_bus_client.serialization import HiveMindBinaryPayloadType
 
 from hivescope.topology import TopologyBuilder
@@ -114,7 +116,7 @@ def _host_port(url):
     return "ws://" + host, int(port)
 
 
-def _make_client(url, mic, vad, prefer_b64=False):
+def _make_client(tmp_path, url, mic, vad, prefer_b64=False):
     """Construct the REAL HiveMindMicrophoneClient against the loopback hub with
     mocked mic/VAD and media playback disabled.
 
@@ -129,6 +131,8 @@ def _make_client(url, mic, vad, prefer_b64=False):
             prefer_b64=prefer_b64,
             key="sat-key", password="sat-pass",
             host=host, port=port,
+            identity=NodeIdentity(
+                identity_file=JsonStorage(str(tmp_path / "identity.json"))),
             useragent="mic-sat-e2e", self_signed=False,
         )
     deadline = time.time() + 15
@@ -143,7 +147,7 @@ def _make_client(url, mic, vad, prefer_b64=False):
 # Inbound: real VAD-gated capture loop -> real hub binary protocol.
 # ---------------------------------------------------------------------------
 
-def test_microphone_stream_reaches_hub_binary():
+def test_microphone_stream_reaches_hub_binary(tmp_path):
     """The real run() loop, fed by a fake mic + fake VAD reporting speech,
     streams HiveMessageType.BINARY / RAW_AUDIO chunks to the real hub over a
     real WebSocket.
@@ -157,7 +161,7 @@ def test_microphone_stream_reaches_hub_binary():
     try:
         mic = FakeMicrophone(n_speech_chunks=3)
         vad = FakeVAD(n_speech=3)
-        client = _make_client(m.network_protocol.url, mic, vad)
+        client = _make_client(tmp_path, m.network_protocol.url, mic, vad)
         time.sleep(1)  # let the encrypted HELLO register the peer
         assert len(m.connected_peers()) == 1, \
             f"expected 1 connected peer, got {m.connected_peers()}"
@@ -202,7 +206,7 @@ def test_microphone_stream_reaches_hub_binary():
         b.stop_all()
 
 
-def test_client_constructs_with_mocked_hardware():
+def test_client_constructs_with_mocked_hardware(tmp_path):
     """The REAL HiveMindMicrophoneClient constructs against the real HiveMind bus
     with mocked mic/VAD and media disabled, binds its event handlers, and the
     bus completes a real handshake with the hub.
@@ -214,7 +218,7 @@ def test_client_constructs_with_mocked_hardware():
     client = None
     try:
         client = _make_client(
-            m.network_protocol.url,
+            tmp_path, m.network_protocol.url,
             FakeMicrophone(), FakeVAD(),
         )
         time.sleep(1)
@@ -235,7 +239,7 @@ def test_client_constructs_with_mocked_hardware():
 # Outbound: real hub `speak` -> real client handle_speak -> TTS request upstream.
 # ---------------------------------------------------------------------------
 
-def test_hub_speak_triggers_tts_request():
+def test_hub_speak_triggers_tts_request(tmp_path):
     """A `speak` emitted by the hub agent and routed to the satellite peer
     arrives on the satellite's real bus and the real handle_speak emits a
     `speak:synth` (or `speak:b64_audio`) request back to the hub over the real
@@ -249,7 +253,7 @@ def test_hub_speak_triggers_tts_request():
     client = None
     try:
         client = _make_client(
-            m.network_protocol.url,
+            tmp_path, m.network_protocol.url,
             FakeMicrophone(), FakeVAD(),
         )
         time.sleep(1)
@@ -282,7 +286,7 @@ def test_hub_speak_triggers_tts_request():
 # Outbound: b64 TTS audio -> real handle_speak_b64 -> queued for playback.
 # ---------------------------------------------------------------------------
 
-def test_b64_tts_audio_queued_for_playback():
+def test_b64_tts_audio_queued_for_playback(tmp_path):
     """A `speak:b64_audio.response` carrying base64 audio drives the real
     handle_speak_b64: it decodes the payload to a temp wav and enqueues it on
     the client's PlaybackThread queue.
@@ -295,7 +299,7 @@ def test_b64_tts_audio_queued_for_playback():
     client = None
     try:
         client = _make_client(
-            m.network_protocol.url,
+            tmp_path, m.network_protocol.url,
             FakeMicrophone(), FakeVAD(),
         )
         # drain any queued items the real handlers may have enqueued
