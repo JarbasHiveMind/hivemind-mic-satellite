@@ -53,13 +53,13 @@ The command prints an `access_key` and a `password`. Keep both. You need them in
 **Option A: store credentials in the identity file (recommended for persistent use):**
 
 ```bash
-hivemind-client set-identity \
+hivemind-client --app mic-satellite set-identity \
   --key <access_key> \
   --password <password> \
   --host <hive-ip-or-hostname>
 ```
 
-The identity is written to `~/.config/hivemind/_identity.json`. The `hivemind-mic-sat` command reads it automatically on startup.
+The identity is written to `~/.config/hivemind/mic-satellite/_identity.json`. The `hivemind-mic-sat` command reads it automatically on startup.
 
 **Option B: pass credentials on the command line:**
 

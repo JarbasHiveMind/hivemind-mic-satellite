@@ -94,8 +94,9 @@ Related repos with more local processing: [HiveMind-voice-relay](https://github.
   belong upstream, not here.
 - Bad or refused credentials must fail fast, matching the client library's
   contract: `run()` raises `RuntimeError` immediately when no `NodeIdentity` is
-  set (no key/password/host and no prior `hivemind-client set-identity`); do
-  not add retry loops here that mask an auth failure as a hang.
+  set (no key/password/host and no prior
+  `hivemind-client --app mic-satellite set-identity`); do not add retry loops
+  here that mask an auth failure as a hang.
   Reconnect-after-drop behavior belongs to the underlying bus client, not to
   ad-hoc retry code in this repo.
   connect() is called once via `hm_bus.connect()` — respect the client's own
@@ -107,9 +108,9 @@ Related repos with more local processing: [HiveMind-voice-relay](https://github.
 - Recording stop, when it happens, is a VAD/wakeword-boundary event, not an
   intent — do not route it through intent-handling code.
 - Never hardcode secrets (access keys, passwords, hosts). Credentials come
-  from `hivemind-client set-identity`, the persisted `NodeIdentity`, or CLI
-  flags/env at invocation time.
+  from `hivemind-client --app mic-satellite set-identity`, the persisted
+  `NodeIdentity`, or CLI flags/env at invocation time.
 - Document the real quickstart: `hivemind-core add-client` on the hub,
-  `hivemind-client set-identity` on the device, then `hivemind-mic-sat` (or
-  pass `--key/--password/--host/--port` directly). Keep README changes in sync
-  with whatever the CLI actually accepts in `hivemind_mic_sat/__init__.py`.
+  `hivemind-client --app mic-satellite set-identity` on the device, then
+  `hivemind-mic-sat` (or pass `--key/--password/--host/--port` directly). Keep
+  README changes in sync with whatever the CLI actually accepts in `hivemind_mic_sat/__init__.py`.

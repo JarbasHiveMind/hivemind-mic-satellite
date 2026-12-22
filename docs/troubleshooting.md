@@ -7,7 +7,7 @@
 ### `RuntimeError: NodeIdentity not set`
 
 The satellite requires `key`, `password`, and `host` to connect. Either:
-- Run `hivemind-client set-identity --key ... --password ... --host ...`
+- Run `hivemind-client --app mic-satellite set-identity --key ... --password ... --host ...`
 - Or pass `--key`, `--password`, and `--host` directly on the command line
 
 ### Cannot connect / WebSocket error

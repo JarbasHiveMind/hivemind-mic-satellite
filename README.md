@@ -57,7 +57,7 @@ hivemind-core add-client --name my-mic-sat
 **2. On the satellite device: set the identity:**
 
 ```bash
-hivemind-client set-identity \
+hivemind-client --app mic-satellite set-identity \
   --key <access_key> \
   --password <password> \
   --host <hive-host-or-ip>
