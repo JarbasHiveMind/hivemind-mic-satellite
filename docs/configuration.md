@@ -1,146 +1,76 @@
-# Configuration
+# Configure the satellite
 
----
+<!-- agent-hint
+covers: command options, the identity file and the plugins of hivemind-mic-satellite
+source: hivemind_mic_sat/__init__.py
+generated: no
+verify: for o in key password host port siteid; do grep -q "\-\-$o" docs/configuration.md && grep -q "click.option(\"--$o\"" hivemind_mic_sat/__init__.py || exit 1; done
+see: architecture.md
+-->
 
-## CLI flags
+This page lists the settings of the satellite.
 
-All flags are optional. If a flag is omitted, the value is read from the identity file (`~/.config/hivemind/mic-satellite/_identity.json`).
+## Command options
 
-| Flag | Type | Default | Description |
-|---|---|---|---|
-| `--key` | string | identity file | HiveMind access key |
-| `--password` | string | identity file | HiveMind password |
-| `--host` | string | identity file | HiveMind host (for example `192.168.1.10` or `wss://myhive.example.com`). The client adds `ws://` automatically if you give no scheme. |
-| `--port` | int | identity file or `5678` | HiveMind WebSocket port |
-| `--siteid` | string | identity file or `unknown` | Location identifier added to `message.context` |
+Each option is optional. Without it, `hivemind-mic-sat` reads the value from the identity file.
 
-Example: connect to a remote hive with explicit credentials:
+| Option | Default | Effect |
+| :--- | :--- | :--- |
+| `--key` | identity file | Access key |
+| `--password` | identity file | Password |
+| `--host` | identity file | Server address. `ws://` is added when you give no scheme. |
+| `--port` | identity file, or 5678 | Server port |
+| `--siteid` | identity file, or `unknown` | No effect. To set the site, use `set-identity --siteid`. |
 
 ```bash
-hivemind-mic-sat \
-  --key abc123 \
-  --password secret \
-  --host 192.168.1.10 \
-  --port 5678 \
-  --siteid living-room
+hivemind-mic-sat --key <access_key> --password <password> --host 192.168.1.10 --port 5678
 ```
 
----
+With a `wss://` address, the satellite accepts a self-signed certificate.
 
 ## Identity file
 
-`hivemind-client --app mic-satellite set-identity` writes `~/.config/hivemind/mic-satellite/_identity.json`. If this file does not exist, the satellite reads an existing shared `~/.config/hivemind/_identity.json`. All fields correspond to the CLI flags above. Once set, you can run `hivemind-mic-sat` with no arguments.
+`hivemind-client --app mic-satellite set-identity` writes `~/.config/hivemind/mic-satellite/_identity.json`.
+If that file does not exist, the satellite reads an existing shared file, `~/.config/hivemind/_identity.json`.
 
----
+## OpenVoiceOS configuration
 
-## OpenVoiceOS configuration file
-
-The satellite uses the same configuration file as all OVOS components:
-
-```
-~/.config/mycroft/mycroft.conf
-```
-
-All plugin settings live here. The file is JSON.
-
----
-
-## Microphone plugins
-
-A microphone plugin is required. Set it in `mycroft.conf`:
+The satellite reads `~/.config/mycroft/mycroft.conf`. Without this file, the OpenVoiceOS defaults apply: the ALSA
+microphone plugin and the Silero VAD plugin.
 
 ```json
 {
   "microphone": {
     "module": "ovos-microphone-plugin-alsa",
-    "ovos-microphone-plugin-alsa": {
-      "device": "default"
-    }
-  }
+    "ovos-microphone-plugin-alsa": {"device": "default"}
+  },
+  "VAD": {"module": "ovos-vad-plugin-silero"}
 }
 ```
 
-### Selecting the audio input device
+`arecord -l` lists the ALSA input devices. For card 1, device 0, set `"device": "hw:1,0"`.
 
-Find available ALSA devices:
+Other microphone plugins are
+[ovos-microphone-plugin-pyaudio](https://github.com/OpenVoiceOS/ovos-microphone-plugin-pyaudio) and
+[ovos-microphone-plugin-sounddevice](https://github.com/OpenVoiceOS/ovos-microphone-plugin-sounddevice).
+Another VAD plugin is [ovos-vad-plugin-webrtcvad](https://github.com/OpenVoiceOS/ovos-vad-plugin-webrtcvad).
 
-```bash
-arecord -l
-```
+## Silence limit
 
-Use the card/device index in the plugin config. Example for card 1, device 0:
-
-```json
-{
-  "microphone": {
-    "module": "ovos-microphone-plugin-alsa",
-    "ovos-microphone-plugin-alsa": {
-      "device": "hw:1,0"
-    }
-  }
-}
-```
-
-### Available microphone plugins
-
-| Plugin | Install | Notes |
-|---|---|---|
-| `ovos-microphone-plugin-alsa` | `pip install ovos-microphone-plugin-alsa` | Linux ALSA: default |
-| `ovos-microphone-plugin-pyaudio` | `pip install ovos-microphone-plugin-pyaudio` | Cross-platform |
-| `ovos-microphone-plugin-sounddevice` | `pip install ovos-microphone-plugin-sounddevice` | Alternative cross-platform |
-
-Full list: [OVOS Microphone Plugins](https://openvoiceos.github.io/ovos-technical-manual/mic_plugins/)
-
----
-
-## VAD plugins
-
-A VAD (voice activity detection) plugin is required. It determines when audio contains speech, and controls when the satellite streams chunks to the hive.
-
-```json
-{
-  "VAD": {
-    "module": "ovos-vad-plugin-silero"
-  }
-}
-```
-
-### Silence threshold
-
-The satellite stops streaming after 6 seconds of continuous silence, hardcoded in the run loop as the `max_silence_duration` value in `hivemind_mic_sat/__init__.py`.
-
-### Available VAD plugins
-
-| Plugin | Install | Notes |
-|---|---|---|
-| `ovos-vad-plugin-silero` | `pip install ovos-vad-plugin-silero` | Recommended; neural VAD |
-| `ovos-vad-plugin-webrtcvad` | `pip install ovos-vad-plugin-webrtcvad` | Lightweight WebRTC VAD |
-
-Full list: [OVOS VAD Plugins](https://openvoiceos.github.io/ovos-technical-manual/vad_plugins/)
-
----
+The satellite stops the audio stream after 6 seconds without speech. The value is fixed in
+`hivemind_mic_sat/__init__.py` (`max_silence_duration`).
 
 ## Optional plugins
 
-### PHAL (Platform/Hardware Abstraction Layer)
+| Plugin type | Effect | How to enable it |
+| :--- | :--- | :--- |
+| PHAL | Hardware such as LEDs and buttons | Install `ovos-PHAL` |
+| Audio transformers | Change each microphone chunk before it goes to the server | Name the plugin in `audio_transformers` |
+| TTS transformers | Change the answer audio before playback | Name the plugin in `tts_transformers` |
+| G2P | Visemes for mouth movement | Set `g2p.module` |
+| Media playback | Play media that a skill requests | Install an ovos-audio backend plugin |
 
-If `ovos-PHAL` is installed, the satellite starts it automatically using the HiveMind bus. PHAL supports hardware integrations such as LED rings, buttons, or display updates on devices like the Mycroft Mark 1/2.
-
-```bash
-pip install ovos-PHAL
-```
-
-### Transformer pipelines
-
-TTS transformers mutate TTS audio before playback, for example changing speed or applying a filter. See [TTS Transformer Plugins](https://openvoiceos.github.io/ovos-technical-manual/audio_service/#transformer-plugins).
-
-The satellite runs OVOS transformer plugins on-device, opt-in via this
-device's `mycroft.conf`:
-
-- **`audio_transformers`** — applied per chunk to microphone audio before it
-  is streamed to the server (e.g. denoise for a noisy room or a bad mic).
-- **`tts_transformers`** — applied to received TTS audio before playback
-  (e.g. a per-device speed change, pitch effect or loudness fix).
+A transformer plugin runs only when `mycroft.conf` names it:
 
 ```json
 {
@@ -150,54 +80,14 @@ device's `mycroft.conf`:
 }
 ```
 
-Use device-side transformers for **per-device** effects. Fleet-wide effects
-belong on the server instead: hivemind-audio-binary-protocol can run audio
-transformers for every satellite, and enabling e.g. a dialog transformer on
-the server means the TTS you receive says **different text than the skill
-produced** — deliberate when centralizing a tone/persona, surprising if you
-forgot it's on. Never enable the same plugin on both the satellite and the
-server, or the effect is applied twice.
+The server can run transformers too. Enable each plugin on one side only. If both sides run it, the effect occurs two
+times. A dialog transformer on the server changes the text before TTS.
 
-See the [ovos-plugin-manager transformer docs](https://github.com/OpenVoiceOS/ovos-plugin-manager/blob/dev/docs/transformers.md)
-for the full contract.
+## TTS transport
 
-### G2P (Grapheme-to-Phoneme)
-
-G2P plugins generate visemes for mouth movement animations, for example on the Mycroft Mk1 faceplate. See [G2P Plugins](https://openvoiceos.github.io/ovos-technical-manual/g2p_plugins/).
-
-### Media Playback / OCP
-
-These plugins enable voice-commanded media playback, for example "play some jazz".
-
-```bash
-pip install ovos-ocp-audio-plugin
-```
-
-Configure these plugins in `mycroft.conf` under `"Audio"` and `"OCP"`. See [Media Plugins](https://openvoiceos.github.io/ovos-technical-manual/media_plugins/) and [OCP Plugins](https://openvoiceos.github.io/ovos-technical-manual/ocp_plugins/).
+`hivemind-mic-sat` asks for binary audio (`speak:synth`). A program that builds `HiveMindMicrophoneClient` with
+`prefer_b64=True` asks for base64 audio (`speak:b64_audio`). Then the client entry on the server must permit
+`speak:b64_audio`.
 
 ---
-
-## TTS audio transport
-
-By default the satellite requests TTS as a binary audio stream from the hive (`speak:synth`). If your hive does not support binary transport, set `prefer_b64=True` in code, or use the `speak:b64_audio` path, which requests base64-encoded WAV audio and decodes it locally. You can select the `prefer_b64` path when you construct `HiveMindMicrophoneClient` programmatically. The CLI always defaults to binary.
-
----
-
-## Full example config
-
-```json
-{
-  "microphone": {
-    "module": "ovos-microphone-plugin-alsa",
-    "ovos-microphone-plugin-alsa": {
-      "device": "default"
-    }
-  },
-  "VAD": {
-    "module": "ovos-vad-plugin-silero"
-  }
-}
-```
-
----
-[← Getting started](getting-started.md) · [Home](index.md) · [Architecture →](architecture.md)
+[← Getting started](getting-started.md) · [Home](index.md) · [Next →](architecture.md)
