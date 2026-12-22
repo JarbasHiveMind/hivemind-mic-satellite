@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.4a2](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.10.4a2) (2026-12-22)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.10.4a1...0.10.4a2)
+
+**Merged pull requests:**
+
+- chore: require Python 3.11 or later [\#68](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/68) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.10.4a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.10.4a1) (2026-11-13)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.10.3a1...0.10.4a1)
