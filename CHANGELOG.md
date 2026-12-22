@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.5a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.10.5a1) (2026-12-22)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.10.4a2...0.10.5a1)
+
+**Merged pull requests:**
+
+- fix: name the satellite identity in the set-identity command [\#69](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/69) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.10.4a2](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.10.4a2) (2026-12-22)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.10.4a1...0.10.4a2)
