@@ -30,7 +30,8 @@ WantedBy=default.target
 ```
 
 ```bash
-systemctl --user enable --now hivemind-mic-sat
+systemctl --user enable hivemind-mic-sat
+systemctl --user start hivemind-mic-sat
 loginctl enable-linger "$USER"
 journalctl --user -u hivemind-mic-sat -f
 ```
