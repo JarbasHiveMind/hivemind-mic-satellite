@@ -48,7 +48,7 @@ journalctl -u hivemind-mic-sat -f
 
 ## Passing credentials to the service
 
-**Option 1: identity file (recommended):** run `hivemind-client set-identity ...` as the service user before you start the service. The satellite reads the file automatically.
+**Option 1: identity file (recommended):** run `hivemind-client --app mic-satellite set-identity ...` as the service user before you start the service. The satellite reads the file automatically.
 
 **Option 2: environment variables in the unit:**
 

@@ -255,7 +255,7 @@ def run(key: str, password: str, host: str, port: int, siteid: str):
 
     if not key or not password or not host:
         raise RuntimeError("NodeIdentity not set, please pass key/password/host or "
-                           "call 'hivemind-client set-identity'")
+                           "call 'hivemind-client --app mic-satellite set-identity'")
 
     h = HiveMindMicrophoneClient(key=key, host=host, port=port,
                                  password=password, identity=identity)
