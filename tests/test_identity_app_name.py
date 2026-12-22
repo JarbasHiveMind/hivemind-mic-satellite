@@ -37,3 +37,12 @@ def test_the_missing_identity_hint_names_the_satellite_identity():
     with patch.object(entry, "NodeIdentity", return_value=_empty_identity()):
         result = CliRunner().invoke(entry.run, ["--host", "server"])
     assert f"'hivemind-client --app {APP_NAME} set-identity'" in str(result.exception)
+
+
+def test_a_new_user_without_a_host_gets_the_hint(tmp_path, monkeypatch):
+    import hivemind_mic_sat as entry
+    from click.testing import CliRunner
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    result = CliRunner().invoke(entry.run, [])
+    assert isinstance(result.exception, RuntimeError)
+    assert f"'hivemind-client --app {APP_NAME} set-identity'" in str(result.exception)
