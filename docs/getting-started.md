@@ -8,7 +8,7 @@ This guide takes you from zero to a working microphone satellite in a few minute
 
 ### On the satellite device
 
-- Python 3.10 or later
+- Python 3.11 or later
 - A working microphone (USB or built-in)
 - A speaker or audio output device
 - Network access to the hive

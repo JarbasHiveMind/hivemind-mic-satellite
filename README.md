@@ -41,7 +41,7 @@ There is a trade-off. Because there is no local wakeword, the satellite streams 
 pip install hivemind-mic-satellite
 ```
 
-Requires Python 3.10 or later.
+Requires Python 3.11 or later.
 
 ---
 
