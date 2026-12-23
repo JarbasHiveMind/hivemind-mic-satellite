@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.6a2](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.10.6a2) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.10.6a1...0.10.6a2)
+
+**Merged pull requests:**
+
+- test: the relay order test can fail [\#76](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/76) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.10.6a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.10.6a1) (2026-12-23)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.10.5a1...0.10.6a1)
