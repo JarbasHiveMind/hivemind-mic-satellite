@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.9a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.10.9a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.10.8a1...0.10.9a1)
+
+**Merged pull requests:**
+
+- fix: do not decode a null audio of speak:b64\_audio.response [\#82](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/82) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.10.8a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.10.8a1) (2026-12-23)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.10.7a1...0.10.8a1)
