@@ -195,6 +195,7 @@ class HiveMindMicrophoneClient:
         total_silence_duration = 0.0  # in seconds
         in_speech = False
         max_silence_duration = 6  # silence duration limit in seconds
+        link_down = False
         LOG.info("Listener Loop Started")
         while self.running:
             chunk = self.mic.read_chunk()
@@ -217,11 +218,19 @@ class HiveMindMicrophoneClient:
                     # client-side audio transformers (e.g. denoise) applied
                     # per chunk before streaming to the server
                     chunk, _ = self.audio_transformers.transform(chunk)
-                self.hm_bus.emit(
-                    HiveMessage(msg_type=HiveMessageType.BINARY, payload=chunk,
-                                metadata=audio_metadata),
-                    binary_type=HiveMindBinaryPayloadType.RAW_AUDIO
-                )
+                try:
+                    self.hm_bus.emit(
+                        HiveMessage(msg_type=HiveMessageType.BINARY, payload=chunk,
+                                    metadata=audio_metadata),
+                        binary_type=HiveMindBinaryPayloadType.RAW_AUDIO
+                    )
+                    link_down = False
+                except (RuntimeError, ValueError) as e:
+                    # no link or no session: drop the chunk, the client reconnects.
+                    # The exception text can carry the whole chunk, so log its type
+                    if not link_down:
+                        LOG.warning(f"audio is not sent until the link is back ({type(e).__name__})")
+                        link_down = True
                 # reached the max allowed silence time, stop sending audio
                 if total_silence_duration >= max_silence_duration:
                     in_speech = False
