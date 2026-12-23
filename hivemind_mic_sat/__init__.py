@@ -19,6 +19,7 @@ from ovos_utils.log import LOG
 from ovos_utils.sound import play_audio
 
 from hivemind_bus_client.client import HiveMessageBusClient, BinaryDataCallbacks
+from hivemind_bus_client.exceptions import HandshakeNotComplete
 from hivemind_bus_client.identity import NodeIdentity
 from hivemind_bus_client.message import HiveMessage, HiveMessageType
 from hivemind_bus_client.serialization import HiveMindBinaryPayloadType
@@ -66,13 +67,15 @@ class TTSHandler(BinaryDataCallbacks):
 
 class HiveMindMicrophoneClient:
 
-    def __init__(self, prefer_b64=False, enable_media=True, **kwargs):
+    def __init__(self, prefer_b64=False, enable_media=True,
+                 site_id: Optional[str] = None, **kwargs):
         """
         Initialize the HiveMindMicrophoneClient: configure messaging, playback, microphone, VAD, optional media service, event handlers, and auxiliary services.
         
         Parameters:
             prefer_b64 (bool): If True, prefer base64-encoded audio for TTS responses.
             enable_media (bool): If True, attempt to initialize an AudioService for media playback; failure disables media support.
+            site_id (Optional[str]): Site of this connection; the identity gives it when None.
             **kwargs: Additional keyword arguments forwarded to the HiveMessageBusClient constructor (e.g., connection credentials and identity).
         
         Notes:
@@ -97,7 +100,7 @@ class HiveMindMicrophoneClient:
         self.hm_bus = HiveMessageBusClient(
             bin_callbacks=TTSHandler(self.playback, self.tts_transformers),
             internal_bus=internal, **kwargs)
-        self.hm_bus.connect()
+        self.hm_bus.connect(site_id=site_id)
         self.hm_bus.connected_event.wait()
         LOG.info("== connected to HiveMind")
         self.mic: Microphone = OVOSMicrophoneFactory.create()
@@ -169,6 +172,9 @@ class HiveMindMicrophoneClient:
         LOG.debug("TTS base64 encoded audio received")  # TODO - support binary transport too
         b64data = message.data["audio"]
         utt = message.data["utterance"]
+        if not b64data:
+            LOG.error(f"The server could not synthesize: {utt}")
+            return
         audio_file = f"/tmp/{hash_sentence(utt)}.wav"
         with open(audio_file, "wb") as f:
             f.write(pybase64.b64decode(b64data))
@@ -193,6 +199,7 @@ class HiveMindMicrophoneClient:
         total_silence_duration = 0.0  # in seconds
         in_speech = False
         max_silence_duration = 6  # silence duration limit in seconds
+        link_down = False
         LOG.info("Listener Loop Started")
         while self.running:
             chunk = self.mic.read_chunk()
@@ -215,11 +222,27 @@ class HiveMindMicrophoneClient:
                     # client-side audio transformers (e.g. denoise) applied
                     # per chunk before streaming to the server
                     chunk, _ = self.audio_transformers.transform(chunk)
-                self.hm_bus.emit(
-                    HiveMessage(msg_type=HiveMessageType.BINARY, payload=chunk,
-                                metadata=audio_metadata),
-                    binary_type=HiveMindBinaryPayloadType.RAW_AUDIO
-                )
+                try:
+                    # emit() waits 10 s for a handshake, and the microphone
+                    # queue grows meanwhile, so the audio goes out late
+                    if not self.hm_bus.handshake_event.is_set():
+                        raise HandshakeNotComplete("no session")
+                    self.hm_bus.emit(
+                        HiveMessage(msg_type=HiveMessageType.BINARY, payload=chunk,
+                                    metadata=audio_metadata),
+                        binary_type=HiveMindBinaryPayloadType.RAW_AUDIO
+                    )
+                    link_down = False
+                except (OSError, RuntimeError, ValueError) as e:
+                    # OSError: the socket drops under the send
+                    # refused for good: end, so that the service manager restarts
+                    if self.hm_bus.stopping:
+                        raise
+                    # no link or no session: drop the chunk, the client reconnects.
+                    # The exception text can carry the whole chunk, so log its type
+                    if not link_down:
+                        LOG.warning(f"audio is not sent until the link is back ({type(e).__name__})")
+                        link_down = True
                 # reached the max allowed silence time, stop sending audio
                 if total_silence_duration >= max_silence_duration:
                     in_speech = False
@@ -247,7 +270,7 @@ def run(key: str, password: str, host: str, port: int, siteid: str):
     password = password or identity.password
     key = key or identity.access_key
     host = host or identity.default_master
-    identity.siteid = siteid or identity.site_id or "unknown"
+    siteid = siteid or identity.site_id or "unknown"
     port = port or identity.default_port or 5678
 
     if host and not host.startswith("ws://") and not host.startswith("wss://"):
@@ -258,7 +281,8 @@ def run(key: str, password: str, host: str, port: int, siteid: str):
                            "call 'hivemind-client --app mic-satellite set-identity'")
 
     h = HiveMindMicrophoneClient(key=key, host=host, port=port,
-                                 password=password, identity=identity)
+                                 password=password, identity=identity,
+                                 site_id=siteid)
     h.run()
 
 

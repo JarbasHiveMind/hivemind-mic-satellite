@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: command options, the identity file and the plugins of hivemind-mic-satellite
-source: hivemind_mic_sat/__init__.py
+source: hivemind_mic_sat/__init__.py, pyproject.toml
 generated: no
 verify: for o in key password host port siteid; do grep -q "\-\-$o" docs/configuration.md && grep -q "click.option(\"--$o\"" hivemind_mic_sat/__init__.py || exit 1; done
 see: architecture.md
@@ -20,13 +20,13 @@ Each option is optional. Without it, `hivemind-mic-sat` reads the value from the
 | `--password` | identity file | Password |
 | `--host` | identity file | Server address. `ws://` is added when you give no scheme. |
 | `--port` | identity file, or 5678 | Server port |
-| `--siteid` | identity file, or `unknown` | No effect. To set the site, use `set-identity --siteid`. |
+| `--siteid` | identity file, or `unknown` | Site of this connection. The satellite reports it to the server. |
 
 ```bash
 hivemind-mic-sat --key <access_key> --password <password> --host 192.168.1.10 --port 5678
 ```
 
-With a `wss://` address, the satellite accepts a self-signed certificate.
+With a `wss://` address, the satellite does not examine the TLS certificate of the server.
 
 ## Identity file
 
@@ -35,25 +35,56 @@ If that file does not exist, the satellite reads an existing shared file, `~/.co
 
 ## OpenVoiceOS configuration
 
-The satellite reads `~/.config/mycroft/mycroft.conf`. Without this file, the OpenVoiceOS defaults apply: the ALSA
-microphone plugin and the Silero VAD plugin.
+The satellite reads the OpenVoiceOS configuration. Put your settings in `~/.config/mycroft/mycroft.conf`. Without
+your settings, the OpenVoiceOS defaults apply: the ALSA microphone plugin and the Silero VAD plugin.
+
+The microphone and VAD settings are in the `listener` section:
 
 ```json
 {
-  "microphone": {
-    "module": "ovos-microphone-plugin-alsa",
-    "ovos-microphone-plugin-alsa": {"device": "default"}
-  },
-  "VAD": {"module": "ovos-vad-plugin-silero"}
+  "listener": {
+    "microphone": {
+      "module": "ovos-microphone-plugin-alsa",
+      "ovos-microphone-plugin-alsa": {"device": "default"}
+    },
+    "VAD": {"module": "ovos-vad-plugin-silero"}
+  }
 }
 ```
 
-`arecord -l` lists the ALSA input devices. For card 1, device 0, set `"device": "hw:1,0"`.
+`arecord -l` lists the ALSA input devices. For card 1, device 0, set `"device": "plughw:1,0"`.
+The `plughw` device converts the sample rate when the card needs it.
 
 Other microphone plugins are
 [ovos-microphone-plugin-pyaudio](https://github.com/OpenVoiceOS/ovos-microphone-plugin-pyaudio) and
 [ovos-microphone-plugin-sounddevice](https://github.com/OpenVoiceOS/ovos-microphone-plugin-sounddevice).
 Another VAD plugin is [ovos-vad-plugin-webrtcvad](https://github.com/OpenVoiceOS/ovos-vad-plugin-webrtcvad).
+
+## Language
+
+`lang` is a top-level key of `mycroft.conf`:
+
+```json
+{
+  "lang": "pt-PT"
+}
+```
+
+It is the language of the session that the satellite declares to the server. The satellite sends no language with the
+microphone audio. The server transcribes the audio in the language of its own STT plugin. Thus set the STT language on
+the server.
+
+## Audio playback
+
+The satellite plays audio with a command line program. It uses the first one that it finds for the file type: sox
+`play`, `ogg123` (OGG), `pw-play`, `paplay` or `aplay` (WAV), or `mpg123`. To select the program, set
+`play_wav_cmdline`, `play_mp3_cmdline` or `play_ogg_cmdline` in `mycroft.conf`. `%1` stands for the file:
+
+```json
+{
+  "play_wav_cmdline": "aplay -D plughw:1,0 %1"
+}
+```
 
 ## Silence limit
 
@@ -67,21 +98,25 @@ The satellite stops the audio stream after 6 seconds without speech. The value i
 | PHAL | Hardware such as LEDs and buttons | Install `ovos-PHAL` |
 | Audio transformers | Change each microphone chunk before it goes to the server | Name the plugin in `audio_transformers` |
 | TTS transformers | Change the answer audio before playback | Name the plugin in `tts_transformers` |
-| G2P | Visemes for mouth movement | Set `g2p.module` |
 | Media playback | Play media that a skill requests | Install an ovos-audio backend plugin |
 
-A transformer plugin runs only when `mycroft.conf` names it:
+A transformer plugin runs only when `mycroft.conf` names it. `audio_transformers` and `tts_transformers` are top-level
+keys:
 
 ```json
 {
   "tts_transformers": {
-    "ovos-tts-transformer-sox-plugin": {"pitch": 300}
+    "<plugin name>": {}
   }
 }
 ```
 
-The server can run transformers too. Enable each plugin on one side only. If both sides run it, the effect occurs two
-times. A dialog transformer on the server changes the text before TTS.
+The satellite runs a TTS transformer two times on each answer. The satellite code runs it when the audio arrives, and
+the `ovos-audio` playback thread runs it again.
+
+The server can run TTS transformers too. Enable each TTS transformer on one side only. A dialog transformer on the
+server changes the text before TTS. The server does not run audio transformers on the microphone stream of this
+satellite.
 
 ## TTS transport
 
