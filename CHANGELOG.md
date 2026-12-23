@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.10a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.10.10a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.10.9a1...0.10.10a1)
+
+**Merged pull requests:**
+
+- fix: treat an empty audio of speak:b64\_audio.response as a failure [\#84](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/84) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.10.9a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.10.9a1) (2026-12-23)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.10.8a1...0.10.9a1)
@@ -236,6 +244,127 @@
 **Merged pull requests:**
 
 - chore: Configure Renovate [\#17](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/17) ([renovate[bot]](https://github.com/apps/renovate))
+
+## [0.7.1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.7.1) (2025-07-02)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.7.1a1...0.7.1)
+
+**Merged pull requests:**
+
+- Release 0.7.1a1 [\#16](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/16) ([github-actions[bot]](https://github.com/apps/github-actions))
+
+## [0.7.1a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.7.1a1) (2025-07-02)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.7.0...0.7.1a1)
+
+**Merged pull requests:**
+
+- Including voice files in pypi distribution. [\#15](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/15) ([ser](https://github.com/ser))
+
+## [0.7.0](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.7.0) (2024-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.7.0a2...0.7.0)
+
+**Merged pull requests:**
+
+- Release 0.7.0a2 [\#14](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/14) ([github-actions[bot]](https://github.com/apps/github-actions))
+
+## [0.7.0a2](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.7.0a2) (2024-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.7.0a1...0.7.0a2)
+
+**Merged pull requests:**
+
+- performance: speed up b64 operations [\#13](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/13) ([JarbasAl](https://github.com/JarbasAl))
+
+## [0.7.0a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.7.0a1) (2024-12-21)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.6.0...0.7.0a1)
+
+**Merged pull requests:**
+
+- Release 0.7.0a1 [\#12](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/12) ([github-actions[bot]](https://github.com/apps/github-actions))
+- feat: cli interface [\#11](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/11) ([JarbasAl](https://github.com/JarbasAl))
+
+## [0.6.0](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.6.0) (2024-10-30)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.6.0a1...0.6.0)
+
+**Merged pull requests:**
+
+- Release 0.6.0a1 [\#10](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/10) ([github-actions[bot]](https://github.com/apps/github-actions))
+
+## [0.6.0a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.6.0a1) (2024-10-30)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.5.0...0.6.0a1)
+
+**Merged pull requests:**
+
+- feat:media [\#9](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/9) ([JarbasAl](https://github.com/JarbasAl))
+
+## [0.5.0](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.5.0) (2024-10-30)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.5.0a1...0.5.0)
+
+**Merged pull requests:**
+
+- Release 0.5.0a1 [\#8](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/8) ([github-actions[bot]](https://github.com/apps/github-actions))
+
+## [0.5.0a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.5.0a1) (2024-10-30)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.4.0...0.5.0a1)
+
+**Merged pull requests:**
+
+- feat:playback thread [\#7](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/7) ([JarbasAl](https://github.com/JarbasAl))
+
+## [0.4.0](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.4.0) (2024-10-30)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.4.0a1...0.4.0)
+
+**Merged pull requests:**
+
+- Release 0.4.0a1 [\#6](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/6) ([github-actions[bot]](https://github.com/apps/github-actions))
+
+## [0.4.0a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.4.0a1) (2024-10-30)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.3.0...0.4.0a1)
+
+**Merged pull requests:**
+
+- feat:binary handlers [\#5](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/5) ([JarbasAl](https://github.com/JarbasAl))
+
+## [0.3.0](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.3.0) (2024-10-30)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.3.0a1...0.3.0)
+
+**Merged pull requests:**
+
+- Release 0.3.0a1 [\#4](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/4) ([github-actions[bot]](https://github.com/apps/github-actions))
+
+## [0.3.0a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.3.0a1) (2024-10-26)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.2.0...0.3.0a1)
+
+**Merged pull requests:**
+
+- feat:phal [\#3](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/3) ([JarbasAl](https://github.com/JarbasAl))
+
+## [0.2.0](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.2.0) (2024-10-25)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.2.0a1...0.2.0)
+
+**Merged pull requests:**
+
+- Release 0.2.0a1 [\#2](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/2) ([github-actions[bot]](https://github.com/apps/github-actions))
+
+## [0.2.0a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.2.0a1) (2024-10-25)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/fb82358fa1493c32676647a2ace2420bc6aa4986...0.2.0a1)
+
+**Merged pull requests:**
+
+- feat:semver [\#1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/1) ([JarbasAl](https://github.com/JarbasAl))
 
 
 
