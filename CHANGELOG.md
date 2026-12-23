@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.8a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.10.8a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.10.7a1...0.10.8a1)
+
+**Merged pull requests:**
+
+- fix: treat a socket error during a send as a lost link [\#80](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/80) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.10.7a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.10.7a1) (2026-12-23)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.10.6a2...0.10.7a1)
