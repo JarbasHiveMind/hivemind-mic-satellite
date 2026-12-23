@@ -33,7 +33,10 @@ This message is in the server log. The server pins the key of the first device t
 device, or a device with a new home directory, gets this message.
 
 The satellite log shows the same text in the warning `HiveMind closed an established session with 1008`. The satellite
-tries again, and the server refuses it again.
+tries again, and the server refuses it again. Each refusal is a failed handshake. With the default server settings,
+the server refuses the access key after 5 failed handshakes in 60 seconds. Then the satellite logs
+`HiveMind refused this identity: too many failed handshakes` and does not connect again. In this case, the password is
+not the cause.
 
 Add a new client for the device, or clear the pin on the server:
 
