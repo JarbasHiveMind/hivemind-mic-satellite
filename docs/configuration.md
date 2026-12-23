@@ -45,6 +45,22 @@ All plugin settings live here. The file is JSON.
 
 ---
 
+## Language
+
+`lang` in `mycroft.conf` is the language of the satellite:
+
+```json
+{
+  "lang": "pt-PT"
+}
+```
+
+The satellite declares it in its session with the server. The satellite sends no
+language with the microphone audio, so the server transcribes the audio in the
+language of its own STT plugin. Set the STT language on the server.
+
+---
+
 ## Microphone plugins
 
 A microphone plugin is required. Set it in `mycroft.conf`:

@@ -92,6 +92,10 @@ The satellite shares the standard OpenVoiceOS config file `~/.config/mycroft/myc
 }
 ```
 
+`lang` in the same file is the language of the satellite. The satellite sends no
+language with the microphone audio, so the server transcribes it in the language
+of its own STT plugin. See [Language](docs/configuration.md#language).
+
 See [docs/configuration.md](docs/configuration.md) for all options, plugin selection, and audio device tuning.
 
 ---
