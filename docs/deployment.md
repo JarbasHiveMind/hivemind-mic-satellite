@@ -18,7 +18,6 @@ to the virtual environment that holds the satellite.
 ```ini
 [Unit]
 Description=HiveMind microphone satellite
-After=network-online.target sound.target
 
 [Service]
 ExecStart=%h/.venv/bin/hivemind-mic-sat
@@ -38,10 +37,12 @@ journalctl --user -u hivemind-mic-sat -f
 
 `enable-linger` starts user services at boot.
 
+When the server refuses the satellite, the program ends with an error. `Restart=on-failure` starts it again.
+
 ## Raspberry Pi
 
-A Raspberry Pi with a USB microphone and a speaker is sufficient. Raspberry Pi OS needs Python 3.11 or later.
-A Pi Zero has no audio output. Use a USB audio adapter or an audio HAT.
+Use a Raspberry Pi with a USB microphone and a speaker. The Python on the Pi must be 3.11 or later. A Pi Zero has no
+analog audio output. Use a USB audio adapter or an audio HAT.
 
 `arecord -l` lists input devices and `aplay -l` lists output devices. To make card 1 the ALSA default, create
 `/etc/asound.conf`:
@@ -51,12 +52,10 @@ defaults.pcm.card 1
 defaults.ctl.card 1
 ```
 
-The `ovos-vad-plugin-webrtcvad` plugin uses less CPU than Silero.
-
 ## Containers
 
-The container must get the sound device (`--device /dev/snd`), the identity file and the build tools for
-`pyalsaaudio`.
+The container must get the sound device (`--device /dev/snd`) and the identity file. The image needs the build tools
+for `pyalsaaudio` and a command line audio player.
 
 ---
 [← Architecture](architecture.md) · [Home](index.md) · [Next →](troubleshooting.md)

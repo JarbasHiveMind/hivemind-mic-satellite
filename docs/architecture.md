@@ -14,13 +14,20 @@ This page tells what runs on the device and what goes between the device and the
 sequenceDiagram
     participant S as Satellite
     participant H as hivemind-core
+    participant O as OpenVoiceOS
     S->>H: RAW_AUDIO chunks (while there is speech)
-    H->>H: wake word, STT, intent
-    H-->>S: recognizer_loop:utterance, speak
+    H->>H: wake word, STT
+    H-->>S: recognizer_loop:utterance
+    H->>O: recognizer_loop:utterance
+    O-->>H: speak
+    H-->>S: speak
     S->>H: speak:synth
     H->>H: TTS
     H-->>S: TTS_AUDIO
 ```
+
+The audio functions of `hivemind-core` come from
+[hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol).
 
 ## Listen loop
 
@@ -30,29 +37,34 @@ sequenceDiagram
    sample rate and sample width. The server accepts 16 kHz, 16-bit audio.
 4. After 6 seconds without speech, the stream stops.
 
+When there is no link or no session, the satellite drops the chunk, logs one warning and continues. The client
+connects again. When the server refuses the satellite permanently, the next send ends the program with an error.
+
 The wake word is on the server. Thus all speech that the VAD detects goes to the server, not only commands. If only the
 audio after a wake word must leave the device, use
 [HiveMind-voice-relay](https://github.com/JarbasHiveMind/HiveMind-voice-relay).
 
 The server selects the wake word, STT and TTS. It listens for one wake word. It has no continuous listening, hybrid
-listening, sleep mode or recording mode.
+listening, sleep mode or recording mode. After a skill asks a question, say the wake word again before the reply.
 
 ## Messages from the server
 
-The satellite acts on these message types:
+The satellite acts on these messages:
 
-| Type | Action |
+| Message | Action |
 | :--- | :--- |
-| `recognizer_loop:wakeword`, `record_begin`, `record_end` | Log |
+| `recognizer_loop:wakeword`, `recognizer_loop:record_begin`, `recognizer_loop:record_end` | Log |
 | `recognizer_loop:utterance` | Log the recognized text |
-| `recognizer_loop:speech.recognition.unknown` | Log an STT error |
+| `recognizer_loop:speech.recognition.unknown` | Log `STT ERROR` |
 | `speak` | Send `speak:synth` to get the audio |
-| `speak:b64_audio.response` | Decode and play the audio |
+| Binary `TTS_AUDIO` | Play the audio |
+| `speak:b64_audio.response` | Decode and play the audio. With empty audio, log an error. |
 | `mycroft.audio.play_sound` | Play a sound file |
 | `ovos.utterance.handled` | Log |
 
 A `play_sound` address that starts with `snd/` resolves to the files in the package: `acknowledge.mp3`, `error.mp3`
-and `start_listening.wav`. Another address must be a file path on the satellite.
+and `start_listening.wav`. Another address must be a file path on the satellite. The server requests
+`snd/start_listening.wav` when it detects the wake word.
 
 ## Playback
 
@@ -61,8 +73,8 @@ The satellite writes the received audio to `/tmp/`, applies the TTS transformers
 
 ## Connection
 
-The server permits message types for each client. The satellite sends `speak:synth`, and the server sends the
-recognized text to the agent as `recognizer_loop:utterance` from this client. The client entry must permit both.
+The server permits message types for each client. The satellite sends `speak:synth`. The server handles the recognized
+text as a `recognizer_loop:utterance` message from this client. The client entry must permit both.
 
 `hivemind-bus-client` does the handshake, pins the server key at the first connection and connects again after a lost
 connection.
