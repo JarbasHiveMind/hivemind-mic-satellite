@@ -3,6 +3,8 @@ for the receiver to act; for RAW_AUDIO that is sample_rate and sample_width.
 §2: the receiver falls back to 16000 Hz / 16-bit only when metadata is absent,
 so the satellite must forward the mic's real values instead of leaving them out.
 """
+from threading import Event
+
 from hivemind_bus_client.message import HiveMessage, HiveMessageType
 from hivemind_bus_client.serialization import HiveMindBinaryPayloadType
 
@@ -51,8 +53,12 @@ class FakePlayback:
 
 
 class FakeHmBus:
+    stopping = False
+
     def __init__(self):
         self.emitted = []
+        self.handshake_event = Event()
+        self.handshake_event.set()
 
     def emit(self, message, binary_type=HiveMindBinaryPayloadType.UNDEFINED):
         self.emitted.append((message, binary_type))

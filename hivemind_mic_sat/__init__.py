@@ -19,6 +19,7 @@ from ovos_utils.log import LOG
 from ovos_utils.sound import play_audio
 
 from hivemind_bus_client.client import HiveMessageBusClient, BinaryDataCallbacks
+from hivemind_bus_client.exceptions import HandshakeNotComplete
 from hivemind_bus_client.identity import NodeIdentity
 from hivemind_bus_client.message import HiveMessage, HiveMessageType
 from hivemind_bus_client.serialization import HiveMindBinaryPayloadType
@@ -219,6 +220,10 @@ class HiveMindMicrophoneClient:
                     # per chunk before streaming to the server
                     chunk, _ = self.audio_transformers.transform(chunk)
                 try:
+                    # emit() waits 10 s for a handshake, and the microphone
+                    # queue grows meanwhile, so the audio goes out late
+                    if not self.hm_bus.handshake_event.is_set():
+                        raise HandshakeNotComplete("no session")
                     self.hm_bus.emit(
                         HiveMessage(msg_type=HiveMessageType.BINARY, payload=chunk,
                                     metadata=audio_metadata),
@@ -226,6 +231,9 @@ class HiveMindMicrophoneClient:
                     )
                     link_down = False
                 except (RuntimeError, ValueError) as e:
+                    # refused for good: end, so that the service manager restarts
+                    if self.hm_bus.stopping:
+                        raise
                     # no link or no session: drop the chunk, the client reconnects.
                     # The exception text can carry the whole chunk, so log its type
                     if not link_down:
