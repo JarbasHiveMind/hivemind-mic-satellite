@@ -154,3 +154,20 @@ def test_no_old_audio_goes_out_after_a_stalled_handshake():
     client.run()
 
     assert bus.sent == [*range(STALL_FROM), *range(BACK, END)]
+
+
+class BrokenPipeBus(OutageBus):
+    """The socket drops under one send, before the event is cleared."""
+
+    def emit(self, message, binary_type=None):
+        if message.payload[0] == 1:
+            raise BrokenPipeError(32, "Broken pipe")
+        self.sent.append(message.payload)
+
+
+def test_a_broken_pipe_during_a_send_drops_that_chunk_only():
+    client = satellite(BrokenPipeBus())
+
+    client.run()
+
+    assert client.hm_bus.sent == [bytes([n]) for n in (0, 2, 3, 4, 5, 6, 7)]
