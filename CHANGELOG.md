@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.6a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.10.6a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.10.5a1...0.10.6a1)
+
+**Merged pull requests:**
+
+- fix: send the site of --siteid to the server [\#74](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/74) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.10.5a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.10.5a1) (2026-12-22)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.10.4a2...0.10.5a1)
