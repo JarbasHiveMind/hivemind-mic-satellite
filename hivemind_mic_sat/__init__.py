@@ -172,7 +172,7 @@ class HiveMindMicrophoneClient:
         LOG.debug("TTS base64 encoded audio received")  # TODO - support binary transport too
         b64data = message.data["audio"]
         utt = message.data["utterance"]
-        if b64data is None:
+        if not b64data:
             LOG.error(f"The server could not synthesize: {utt}")
             return
         audio_file = f"/tmp/{hash_sentence(utt)}.wav"
