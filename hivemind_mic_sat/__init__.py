@@ -19,6 +19,7 @@ from ovos_utils.log import LOG
 from ovos_utils.sound import play_audio
 
 from hivemind_bus_client.client import HiveMessageBusClient, BinaryDataCallbacks
+from hivemind_bus_client.exceptions import HandshakeNotComplete
 from hivemind_bus_client.identity import NodeIdentity
 from hivemind_bus_client.message import HiveMessage, HiveMessageType
 from hivemind_bus_client.serialization import HiveMindBinaryPayloadType
@@ -195,6 +196,7 @@ class HiveMindMicrophoneClient:
         total_silence_duration = 0.0  # in seconds
         in_speech = False
         max_silence_duration = 6  # silence duration limit in seconds
+        link_down = False
         LOG.info("Listener Loop Started")
         while self.running:
             chunk = self.mic.read_chunk()
@@ -217,11 +219,26 @@ class HiveMindMicrophoneClient:
                     # client-side audio transformers (e.g. denoise) applied
                     # per chunk before streaming to the server
                     chunk, _ = self.audio_transformers.transform(chunk)
-                self.hm_bus.emit(
-                    HiveMessage(msg_type=HiveMessageType.BINARY, payload=chunk,
-                                metadata=audio_metadata),
-                    binary_type=HiveMindBinaryPayloadType.RAW_AUDIO
-                )
+                try:
+                    # emit() waits 10 s for a handshake, and the microphone
+                    # queue grows meanwhile, so the audio goes out late
+                    if not self.hm_bus.handshake_event.is_set():
+                        raise HandshakeNotComplete("no session")
+                    self.hm_bus.emit(
+                        HiveMessage(msg_type=HiveMessageType.BINARY, payload=chunk,
+                                    metadata=audio_metadata),
+                        binary_type=HiveMindBinaryPayloadType.RAW_AUDIO
+                    )
+                    link_down = False
+                except (RuntimeError, ValueError) as e:
+                    # refused for good: end, so that the service manager restarts
+                    if self.hm_bus.stopping:
+                        raise
+                    # no link or no session: drop the chunk, the client reconnects.
+                    # The exception text can carry the whole chunk, so log its type
+                    if not link_down:
+                        LOG.warning(f"audio is not sent until the link is back ({type(e).__name__})")
+                        link_down = True
                 # reached the max allowed silence time, stop sending audio
                 if total_silence_duration >= max_silence_duration:
                     in_speech = False
