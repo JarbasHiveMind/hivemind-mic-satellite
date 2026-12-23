@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.7a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.10.7a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.10.6a2...0.10.7a1)
+
+**Merged pull requests:**
+
+- fix: a link outage does not end the microphone loop [\#78](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/78) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.10.6a2](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.10.6a2) (2026-12-23)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.10.6a1...0.10.6a2)
