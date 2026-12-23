@@ -30,12 +30,18 @@ settings, the server refuses an access key after 5 failed handshakes in 60 secon
 ## `client Noise static key contradicts the pinned key`
 
 This message is in the server log. The server pins the key of the first device that uses an access key. A different
-device, or a device with a new home directory, gets this message. Add a new client for it, or clear the pin on the
-server:
+device, or a device with a new home directory, gets this message.
+
+The satellite log shows the same text in the warning `HiveMind closed an established session with 1008`. The satellite
+tries again, and the server refuses it again.
+
+Add a new client for the device, or clear the pin on the server:
 
 ```bash
 hivemind-core reset-noise-pin <node_id>
 ```
+
+Then wait 60 seconds and start the satellite again.
 
 ## `server Noise static key CHANGED`
 

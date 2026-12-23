@@ -30,6 +30,7 @@ pytest tests/
 - Missing credentials raise `RuntimeError` at start.
 - A lost link drops audio chunks and does not end the loop (`tests/test_mic_loop_link_outage.py`).
 - Every audio frame carries its sample rate and sample width (`tests/test_raw_audio_metadata.py`).
-- Floor pins only, all metadata in `pyproject.toml`, no lockfile, no install from git.
+- Set the lowest version of each OVOS and HiveMind dependency in `pyproject.toml`, and keep the major version caps that
+  are there. All metadata is in that file. No lockfile, no install from git.
 - Do not edit `version.py` or `CHANGELOG.md`.
 - Branch from `dev` and open a draft PR into `dev`.

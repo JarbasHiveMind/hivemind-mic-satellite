@@ -41,8 +41,12 @@ When the server refuses the satellite, the program ends with an error. `Restart=
 
 ## Raspberry Pi
 
-Use a Raspberry Pi with a USB microphone and a speaker. The Python on the Pi must be 3.11 or later. A Pi Zero has no
-analog audio output. Use a USB audio adapter or an audio HAT.
+Use a Raspberry Pi with a 64-bit operating system, a USB microphone and a speaker. `ovos-vad-plugin-silero` needs
+`onnxruntime`, and PyPI has no `onnxruntime` package for 32-bit ARM. Thus the install commands of this documentation
+fail on a 32-bit system. The first Pi Zero and the Pi Zero W have only a 32-bit processor.
+
+The Python on the Pi must be 3.11 or later. A Pi Zero has no analog audio output. Use a USB audio adapter or an audio
+HAT.
 
 `arecord -l` lists input devices and `aplay -l` lists output devices. To make card 1 the ALSA default, create
 `/etc/asound.conf`:
