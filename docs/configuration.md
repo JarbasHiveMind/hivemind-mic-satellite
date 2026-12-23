@@ -95,10 +95,17 @@ The satellite stops the audio stream after 6 seconds without speech. The value i
 
 | Plugin type | Effect | How to enable it |
 | :--- | :--- | :--- |
-| PHAL | Hardware such as LEDs and buttons | Install `ovos-PHAL` |
-| Audio transformers | Change each microphone chunk before it goes to the server | Name the plugin in `audio_transformers` |
-| TTS transformers | Change the answer audio before playback | Name the plugin in `tts_transformers` |
+| PHAL | Hardware such as LEDs and buttons | Install `ovos-PHAL` and the PHAL plugin of your hardware |
+| Audio transformers | Change each microphone chunk before it goes to the server | Install the plugin and name it in `audio_transformers` |
+| TTS transformers | Change the answer audio before playback | Install the plugin and name it in `tts_transformers` |
 | Media playback | Play media that a skill requests | Install an ovos-audio backend plugin |
+
+`ovos-PHAL` only loads PHAL plugins. It controls no hardware without them. Install it with `--prerelease=allow`.
+Version 0.2.12 of `ovos-PHAL` requires an `ovos-bus-client` older than 2.0.0, and the satellite does not accept that:
+
+```bash
+uv pip install --prerelease=allow ovos-PHAL <phal_plugin_package>
+```
 
 A transformer plugin runs only when `mycroft.conf` names it. `audio_transformers` and `tts_transformers` are top-level
 keys:
