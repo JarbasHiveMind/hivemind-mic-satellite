@@ -230,7 +230,8 @@ class HiveMindMicrophoneClient:
                         binary_type=HiveMindBinaryPayloadType.RAW_AUDIO
                     )
                     link_down = False
-                except (RuntimeError, ValueError) as e:
+                except (OSError, RuntimeError, ValueError) as e:
+                    # OSError: the socket drops under the send
                     # refused for good: end, so that the service manager restarts
                     if self.hm_bus.stopping:
                         raise
