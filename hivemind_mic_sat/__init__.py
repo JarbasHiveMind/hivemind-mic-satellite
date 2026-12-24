@@ -338,13 +338,13 @@ def run(key: str, password: str, host: str, port: int, siteid: str):
                                      password=password, identity=identity,
                                      site_id=siteid)
         h.run()
+    except SystemExit:
+        if h:
+            h.stop()
+            h.hm_bus.close()
+        raise
     finally:
-        try:
-            if h:
-                h.stop()
-                h.hm_bus.close()
-        finally:
-            _audio_dir().cleanup()
+        _audio_dir().cleanup()
 
 
 if __name__ == "__main__":
