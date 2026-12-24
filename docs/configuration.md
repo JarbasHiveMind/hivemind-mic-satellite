@@ -88,8 +88,9 @@ The satellite plays audio with a command line program. It uses the first one tha
 
 ## Silence limit
 
-The satellite stops the audio stream after 6 seconds without speech. The value is fixed in
-`hivemind_mic_sat/__init__.py` (`max_silence_duration`).
+The satellite stops the audio stream after about 3 seconds without speech. The limit is fixed in
+`hivemind_mic_sat/__init__.py`. `max_silence_duration` is 6, but the loop counts each chunk of 16-bit mono audio as two
+times its real length. The log line `No speech for 6 seconds, stopping audio transmission` shows the counted value.
 
 ## Optional plugins
 

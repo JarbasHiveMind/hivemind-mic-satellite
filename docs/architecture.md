@@ -35,7 +35,7 @@ The audio functions of `hivemind-core` come from
 2. The VAD plugin classifies the chunk as speech or silence.
 3. The first speech chunk starts the stream. The satellite sends each chunk as a binary `RAW_AUDIO` message with its
    sample rate and sample width. The server accepts 16 kHz, 16-bit audio.
-4. After 6 seconds without speech, the stream stops.
+4. After about 3 seconds without speech, the stream stops. See [Silence limit](configuration.md#silence-limit).
 
 When there is no link or no session, the satellite drops the chunk, logs one warning and continues. The client
 connects again. When the server refuses the satellite permanently, the next send ends the program with an error.
