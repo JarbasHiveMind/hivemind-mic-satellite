@@ -1,138 +1,102 @@
-# Getting Started
+# Get a satellite connected
 
-This guide takes you from zero to a working microphone satellite in a few minutes.
+<!-- agent-hint
+covers: the path from an empty machine to a satellite connected to a local hivemind-core
+source: hivemind_mic_sat/__init__.py:run, pyproject.toml
+generated: no
+verify: grep -q 'allow recognizer_loop:utterance --allow speak:synth' docs/getting-started.md && grep -q '"speak:synth"' hivemind_mic_sat/__init__.py && grep -q 'app_name="mic-satellite"' hivemind_mic_sat/__init__.py
+see: configuration.md
+-->
 
----
+This page starts a server, adds a client for the satellite, stores the identity on the satellite and connects.
+The server and the satellite both need Python 3.11 or later. They can be the same machine. In that case, use
+`127.0.0.1` as the server address. Use one folder and one terminal for steps 1 to 3, and a second folder and terminal
+for steps 4 to 6. Each folder gets its own `.venv`.
 
-## Prerequisites
-
-### On the satellite device
-
-- Python 3.11 or later
-- A working microphone (USB or built-in)
-- A speaker or audio output device
-- Network access to the hive
-
-### On the server (the hive)
-
-- [HiveMind-core](https://github.com/JarbasHiveMind/HiveMind-core) installed and running
-- [hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol) installed: this adds server-side audio processing (wakeword, STT, TTS)
-
-Without `hivemind-audio-binary-protocol`, the server cannot process the streamed audio and the satellite does not work.
-
----
-
-## Step 1: Install the satellite
+## 1. Install the server
 
 ```bash
-pip install hivemind-mic-satellite
+uv venv && source .venv/bin/activate
+uv pip install --prerelease=allow hivemind-core hivemind-audio-binary-protocol \
+    ovos-stt-plugin-server ovos-tts-plugin-server ovos-vad-plugin-silero ovos-ww-plugin-precise-onnx
 ```
 
-Verify the install:
-
-```bash
-hivemind-mic-sat --help
-```
-
----
-
-## Step 2: Create an access key on the hive
-
-On the machine running `hivemind-core`, add a client entry for this satellite:
-
-```bash
-hivemind-core add-client --name my-mic-satellite
-```
-
-The command prints an `access_key` and a `password`. Keep both. You need them in the next step.
-
----
-
-## Step 3: Configure the identity on the satellite
-
-**Option A: store credentials in the identity file (recommended for persistent use):**
-
-```bash
-hivemind-client --app mic-satellite set-identity \
-  --key <access_key> \
-  --password <password> \
-  --host <hive-ip-or-hostname>
-```
-
-The identity is written to `~/.config/hivemind/mic-satellite/_identity.json`. The `hivemind-mic-sat` command reads it automatically on startup.
-
-**Option B: pass credentials on the command line:**
-
-```bash
-hivemind-mic-sat \
-  --key <access_key> \
-  --password <password> \
-  --host <hive-ip-or-hostname> \
-  --port 5678
-```
-
----
-
-## Step 4: Install microphone and VAD plugins
-
-The satellite requires a microphone plugin and a VAD plugin. Install at least one of each:
-
-```bash
-# Microphone: ALSA (Linux default)
-pip install ovos-microphone-plugin-alsa
-
-# VAD: Silero (recommended)
-pip install ovos-vad-plugin-silero
-```
-
-Then set them in `~/.config/mycroft/mycroft.conf`:
+Tell `hivemind-core` to process audio. Put this block in `~/.config/hivemind-core/server.json`. If the file does not
+exist, create it with this content. `hivemind-core` uses its defaults for the settings that the file does not hold.
 
 ```json
 {
-  "microphone": {
-    "module": "ovos-microphone-plugin-alsa"
-  },
-  "VAD": {
-    "module": "ovos-vad-plugin-silero"
-  }
+  "binary_protocol": {"module": "hivemind-audio-binary-protocol-plugin"}
 }
 ```
 
-See [configuration.md](configuration.md) for more plugin options and audio device selection.
+With this block only, the server reads the STT, TTS, VAD and wake word settings from `mycroft.conf`. The OpenVoiceOS
+defaults are public STT and TTS servers and the wake word "hey mycroft". With these defaults, the speech and the answer
+text leave your network.
 
----
+`hivemind-core` sends the recognized text to an OpenVoiceOS message bus at `127.0.0.1:8181`. To get answers, run
+[OpenVoiceOS](https://github.com/OpenVoiceOS/ovos-core) with its skills on the server machine. Without it, the
+satellite connects but gets no answer.
 
-## Step 5: Run
+## 2. Add a client
+
+A new client may send nothing until you permit message types. This satellite needs two.
+
+```bash
+hivemind-core add-client --name my-mic-sat --allow recognizer_loop:utterance --allow speak:synth
+```
+
+The command prints the node ID, the access key, the password and the allowed message types. Keep the access key and the
+password for step 5.
+
+## 3. Start the server
+
+```bash
+hivemind-core listen
+```
+
+The server listens on port 5678. The log shows `ws listener started`.
+
+## 4. Install the satellite
+
+```bash
+uv venv && source .venv/bin/activate
+uv pip install --prerelease=allow hivemind-mic-satellite ovos-microphone-plugin-alsa ovos-vad-plugin-silero
+```
+
+The ALSA plugin builds `pyalsaaudio` from source. On Debian and Raspberry Pi OS, install `build-essential`,
+`python3-dev` and `libasound2-dev` first. To play sound, install a command line audio player, for example the
+`alsa-utils` (`aplay`) and `mpg123` packages.
+
+## 5. Store the identity
+
+Use the app name `mic-satellite`. `hivemind-mic-sat` reads the identity of that name.
+
+```bash
+hivemind-client --app mic-satellite set-identity \
+  --key <access_key> --password <password> --host <server_address>
+```
+
+The command prints `identity saved:` and the path of the identity file.
+
+To examine the connection, run `hivemind-client --app mic-satellite test-identity`. A good connection prints:
+
+```text
+== Identity successfully connected to HiveMind!
+```
+
+## 6. Run
 
 ```bash
 hivemind-mic-sat
 ```
 
-Expected startup output:
+The log shows `== connected to HiveMind` and then `Listener Loop Started`. Without `ovos-PHAL` or a media backend
+plugin, the log also has a warning or an error about them. The voice functions do not need these optional plugins.
 
-```
-== connected to HiveMind
-Listener Loop Started
-```
-
-Speak near the microphone. The satellite streams audio to the hive once it detects voice activity. When the hive finishes processing and sends back TTS audio, the satellite plays it through the local speaker.
+Say "hey mycroft". The satellite plays a sound. Then say a command. When the VAD detects speech, the log shows
+`Speech start, initiating audio transmission`. When the server recognizes the command, the log shows `UTTERANCE:`. When
+OpenVoiceOS answers, the log shows `SPEAK:` with the answer.
 
 ---
-
-## Verify it works
-
-1. Start the satellite. You should see `connected to HiveMind` and `Listener Loop Started`.
-2. Say the configured wakeword (set on the server side).
-3. Check the log. It should show `Speech start, initiating audio transmission`, then `UTTERANCE: ...` when the hive returns the transcript, and `SPEAK: ...` when the hive sends the response.
-4. Confirm you hear the TTS response played through the speaker.
-
----
-
-## Next steps
-
-- [Configuration reference](configuration.md): tune microphone, VAD, audio device
-- [Deployment](deployment.md): run as a systemd service, Raspberry Pi Zero setup
-- [Troubleshooting](troubleshooting.md): if something does not work
-
----
-[Home](index.md) · [Configuration →](configuration.md)
+[Home](index.md) · [Next →](configuration.md)

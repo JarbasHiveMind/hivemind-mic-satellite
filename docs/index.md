@@ -1,38 +1,44 @@
-# HiveMind Microphone Satellite: Documentation
+# hivemind-mic-satellite documentation
 
-hivemind-mic-satellite is the smallest HiveMind satellite. Only a microphone plugin and a VAD (voice activity detection) plugin run on the device. When the VAD detects voice activity, the satellite streams raw audio chunks over the HiveMind WebSocket connection to the server. The server performs wakeword detection, speech-to-text, intent processing, and text-to-speech synthesis, and the satellite receives the synthesized TTS audio and plays it back locally.
+<!-- agent-hint
+covers: the reading order of the docs and one line for each page
+source: docs/
+generated: no
+verify: diff <(ls docs/*.md | grep -v index.md | xargs -n1 basename | sort) <(grep -o '([a-z0-9-]*\.md)' docs/index.md | tr -d '()' | sort -u)
+see: ../README.md
+-->
 
-The hive owns wakeword, STT, and TTS, and gates them behind its access-key authentication: the hive operator chooses the engines and voice, not the device. mic-satellite is the choice for limited device resources: cheap hardware, no local models. Its limit follows from having no local wakeword: it streams all detected voice activity, which uses more bandwidth and suits a homelab with personal devices rather than HiveMind-as-a-service at scale. For a service-style deployment, [voice-relay](https://github.com/JarbasHiveMind/HiveMind-voice-relay) gates audio behind a local wakeword and scales better.
+A device with a microphone and a speaker becomes a voice satellite of hivemind-core, with no wake word, STT or TTS engine
+on the device.
 
-No local speech models are required. The device works as a microphone and speaker attached to the hive.
+The device uses voice activity detection (VAD) to find speech:
 
----
+| Satellite | VAD | Wake word | STT | TTS |
+| :--- | :--- | :--- | :--- | :--- |
+| **hivemind-mic-satellite** | satellite | server | server | server |
+| [HiveMind-voice-relay](https://github.com/JarbasHiveMind/HiveMind-voice-relay) | satellite | satellite | server | server |
+| [HiveMind-voice-sat](https://github.com/JarbasHiveMind/HiveMind-voice-sat) | satellite | satellite | satellite | satellite |
 
-## Satellite spectrum: where does processing happen?
+"Satellite" means that the plugin runs in the satellite program. A plugin can call a remote service.
 
-| Satellite | Mic | VAD | Wakeword | STT | TTS | Best for |
-|---|---|---|---|---|---|---|
-| [HiveMind-cli](https://github.com/JarbasHiveMind/HiveMind-cli) | n/a | n/a | n/a | n/a | n/a | Text-only (keyboard/script) |
-| **hivemind-mic-satellite** (this repo) | local | local | server | server | server | Cheapest hardware / homelab; no local models |
-| [HiveMind-voice-relay](https://github.com/JarbasHiveMind/HiveMind-voice-relay) | local | local | local | server | server | Local wakeword; scales as a service |
-| [HiveMind-voice-sat](https://github.com/JarbasHiveMind/HiveMind-voice-sat) | local | local | local | local | local | Full local stack, sends text |
+## Quickstart
 
----
+First, set up the server and add a client that may send `recognizer_loop:utterance` and `speak:synth`. Read
+[Getting started](getting-started.md). Then, on the satellite:
+
+```bash
+uv pip install --prerelease=allow hivemind-mic-satellite ovos-microphone-plugin-alsa ovos-vad-plugin-silero
+hivemind-client --app mic-satellite set-identity --key <access_key> --password <password> --host <server_address>
+hivemind-mic-sat
+```
 
 ## Pages
 
-- [Getting started](getting-started.md): prerequisites, install, pairing, first run
-- [Configuration](configuration.md): CLI flags, config file, plugins, audio devices
-- [Architecture](architecture.md): on-device path, protocol, TTS playback, design trade-offs
-- [Deployment](deployment.md): systemd, autostart, Raspberry Pi Zero hardware notes
-- [Testing](testing.md): the e2e suite, how hardware is mocked, running tests
-- [Troubleshooting](troubleshooting.md): common failure modes and fixes
-
----
-
-## Quick links
-
-- [GitHub repository](https://github.com/JarbasHiveMind/hivemind-mic-satellite)
-- [PyPI package](https://pypi.org/project/hivemind-mic-satellite/)
-- [HiveMind-core](https://github.com/JarbasHiveMind/HiveMind-core)
-- [hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol) (required server-side)
+| Page | What you get there |
+| :--- | :--- |
+| [Getting started](getting-started.md) | A local server, a client entry, the identity and the first connection |
+| [Configuration](configuration.md) | Command options, identity file, microphone, VAD and optional plugins |
+| [Architecture](architecture.md) | The listen loop, the messages and the audio playback |
+| [Deployment](deployment.md) | A systemd service and Raspberry Pi notes |
+| [Troubleshooting](troubleshooting.md) | Error messages and their repairs |
+| [Testing](testing.md) | How to run the tests and what they replace |
