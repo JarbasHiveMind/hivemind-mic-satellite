@@ -9,8 +9,9 @@ see: configuration.md
 -->
 
 This page starts a server, adds a client for the satellite, stores the identity on the satellite and connects.
-The server and the satellite can be the same machine. In that case, use `127.0.0.1` as the server address.
-Both need Python 3.11 or later.
+The server and the satellite both need Python 3.11 or later. They can be the same machine. In that case, use
+`127.0.0.1` as the server address. Use one folder and one terminal for steps 1 to 3, and a second folder and terminal
+for steps 4 to 6. Each folder gets its own `.venv`.
 
 ## 1. Install the server
 
