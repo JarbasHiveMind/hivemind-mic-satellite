@@ -1,7 +1,8 @@
 import functools
-import hashlib
 import os.path
 import re
+import signal
+import sys
 import tempfile
 import pybase64
 from queue import Queue
@@ -40,6 +41,13 @@ class PlaybackThread(_PT):
             (wav, visemes, listen, tts_id, message)
         )
 
+    def _play(self):
+        path = self._now_playing[0]
+        try:
+            super()._play()
+        finally:
+            _discard_audio(path)
+
 
 @functools.cache
 def _audio_dir() -> tempfile.TemporaryDirectory:
@@ -48,20 +56,29 @@ def _audio_dir() -> tempfile.TemporaryDirectory:
 
 
 def _store_audio(data: bytes, file_name: Optional[str] = None) -> str:
-    """Save received audio and return the path.
+    """Save received audio in a new file and return the path.
 
-    The name is the hash of the content, so a repeated answer takes no more
-    space. Only the extension comes from ``file_name``.
+    Only the extension comes from ``file_name``. Each answer has its own
+    file, so the playback thread can delete it.
     """
     ext = os.path.splitext(file_name or "")[1]
     if not re.fullmatch(r"\.[A-Za-z0-9]{1,5}", ext):
         ext = ".wav"
     if not os.path.isdir(_audio_dir().name):  # a tmp cleaner removed it
         _audio_dir.cache_clear()
-    path = os.path.join(_audio_dir().name, hashlib.sha256(data).hexdigest() + ext)
-    with open(path, "wb") as f:
+    fd, path = tempfile.mkstemp(suffix=ext, dir=_audio_dir().name)
+    with os.fdopen(fd, "wb") as f:
         f.write(data)
     return path
+
+
+def _discard_audio(path: str):
+    """Delete a received file that was played or dropped."""
+    if os.path.dirname(path) == _audio_dir().name:
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            pass
 
 
 class TTSHandler(BinaryDataCallbacks):
@@ -313,10 +330,21 @@ def run(key: str, password: str, host: str, port: int, siteid: str):
         raise RuntimeError("NodeIdentity not set, please pass key/password/host or "
                            "call 'hivemind-client --app mic-satellite set-identity'")
 
-    h = HiveMindMicrophoneClient(key=key, host=host, port=port,
-                                 password=password, identity=identity,
-                                 site_id=siteid)
-    h.run()
+    # systemd and Docker stop the satellite with SIGTERM
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    h = None
+    try:
+        h = HiveMindMicrophoneClient(key=key, host=host, port=port,
+                                     password=password, identity=identity,
+                                     site_id=siteid)
+        h.run()
+    finally:
+        try:
+            if h:
+                h.stop()
+                h.hm_bus.close()
+        finally:
+            _audio_dir().cleanup()
 
 
 if __name__ == "__main__":

@@ -75,7 +75,7 @@ The server is missing [hivemind-audio-binary-protocol](https://github.com/Jarbas
    fuser /dev/snd/*
    ```
 4. Check the log for `TTSHandler` messages:
-   - `Received TTS: <filename>` means the satellite received audio and wrote it to `/tmp/`.
+   - `Received TTS: <filename>` means the satellite received audio and wrote it to a temporary file of the satellite.
    - If this line is absent, the hive did not send TTS audio back. Check the server-side TTS configuration.
 5. Verify the `speak:synth` round-trip: the satellite sends `speak:synth` to the hive, which should respond with a binary TTS payload. If the hive TTS plugin is not configured server-side, no audio comes back.
 
@@ -83,7 +83,7 @@ The server is missing [hivemind-audio-binary-protocol](https://github.com/Jarbas
 
 ## TTS received but not played (stuttering or silent playback)
 
-- The `PlaybackThread` writes received TTS to `/tmp/<hash>.wav`. Check that `/tmp` is writable and has free space.
+- The `PlaybackThread` plays received TTS from a temporary file of the satellite. Check that the temporary directory is writable and has free space.
 - If you use a USB audio dongle, confirm ALSA recognizes it as a playback device (`aplay -l`).
 
 ---

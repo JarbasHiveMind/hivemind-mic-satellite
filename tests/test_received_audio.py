@@ -1,6 +1,9 @@
 """Audio that the satellite receives: where it goes and who transforms it."""
 import glob
 import os
+import signal
+import subprocess
+import sys
 import uuid
 from queue import Queue
 from unittest.mock import patch
@@ -119,3 +122,60 @@ def test_a_tts_transformer_runs_once_for_each_answer(transforms, sent_name, tran
     _play(playback, queue)
 
     assert [lang for _, lang in transforms] == ["pt-PT"]
+
+
+def test_a_played_file_is_deleted_and_a_queued_one_stays(transforms):
+    client, _, playback, queue = _satellite()
+    for _ in range(2):  # the same audio twice
+        client.handle_speak_b64(_b64_answer())
+    first, second = [item[0] for item in queue.queue]
+
+    _play(playback, queue)
+
+    assert not os.path.exists(first)
+    assert os.path.isfile(second)
+
+
+SATELLITE = '''
+import time
+from unittest.mock import patch
+
+import hivemind_mic_sat as sat
+
+
+def read_chunk():
+    if not sat._audio_dir.cache_info().currsize:
+        sat._store_audio(b"audio")
+        print(sat._audio_dir().name, flush=True)
+    time.sleep(0.05)
+
+
+with patch.object(sat, "HiveMessageBusClient") as bus, \\
+     patch.object(sat, "OVOSMicrophoneFactory") as mics, \\
+     patch.object(sat, "OVOSVADFactory"), patch.object(sat, "NodeIdentity"):
+    mics.create.return_value.read_chunk = read_chunk
+    bus.return_value.close = lambda: print("closed", flush=True)
+    sat.run.main(["--key", "k", "--password", "p", "--host", "ws://127.0.0.1",
+                  "--port", "1", "--siteid", "test"])
+'''
+
+
+def test_sigterm_closes_the_client_and_removes_the_audio(tmp_path):
+    satellite = subprocess.Popen(
+        [sys.executable, "-c", SATELLITE], stdout=subprocess.PIPE, text=True,
+        env={**os.environ, "TMPDIR": str(tmp_path)})
+    try:
+        for line in satellite.stdout:
+            if line.startswith(str(tmp_path)):
+                break
+        audio_dir = line.strip()
+        assert os.listdir(audio_dir)
+
+        satellite.send_signal(signal.SIGTERM)
+        output, _ = satellite.communicate(timeout=60)
+    finally:
+        satellite.kill()
+
+    assert satellite.returncode == 0
+    assert "closed" in output.splitlines()
+    assert not os.path.exists(audio_dir)
