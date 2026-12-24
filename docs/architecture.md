@@ -21,7 +21,7 @@ The on-device processing pipeline works as follows.
 2. **VAD engine** (`OVOSVADFactory`) classifies each chunk as speech or silence.
 3. **Streaming logic** emits each chunk over the HiveMind connection as a `HiveMessageType.BINARY` message with payload type `HiveMindBinaryPayloadType.RAW_AUDIO`, once speech starts. Streaming continues until 6 seconds of continuous silence have passed since the last speech chunk.
 4. **PlaybackThread** dequeues TTS audio files and plays them through `ovos-audio`.
-5. **TTSHandler**, a `BinaryDataCallbacks` subclass, receives binary TTS audio from the hive, writes it to `/tmp/<filename>`, and queues it for playback.
+5. **TTSHandler**, a `BinaryDataCallbacks` subclass, receives binary TTS audio from the hive, writes it to a temporary file of the satellite, and queues it for playback.
 
 ---
 
@@ -57,7 +57,7 @@ When the hive sends a `speak` message:
 
 1. The satellite sends back a `speak:synth` request (or `speak:b64_audio` if `prefer_b64=True`).
 2. The hive synthesizes speech and sends the audio back as binary or base64.
-3. `TTSHandler.handle_receive_tts` writes the audio to `/tmp/<hash>.wav`.
+3. `TTSHandler.handle_receive_tts` writes the audio to a temporary file of the satellite.
 4. The file is queued in `PlaybackThread`.
 5. `PlaybackThread`, from `ovos-audio`, plays the file and, if a G2P plugin is configured, generates mouth movement visemes.
 
