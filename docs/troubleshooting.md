@@ -67,12 +67,15 @@ The link to the server is down. The satellite drops the audio and connects again
 
 ## `policy denied` or `hivemind-core denied`
 
-The client entry does not permit a message type that the satellite needs. The satellite log shows the warning
-`hivemind-core denied '<type>' (code=<code>)` with the reason from the server. For the code `acl_disallowed_type`, the
-warning also names the `allow-msg` command. The satellite logs each pair of type and code one time until you start it
-again. Thus examine the start of the log.
+The satellite log shows the warning `hivemind-core denied '<type>' (code=<code>)` with the reason from the server. The
+satellite logs each pair of type and code one time until you start it again. Thus examine the start of the log.
 
-The server log shows each refusal:
+With `code=backend_unavailable`, the server cannot reach its OpenVoiceOS message bus. Start OpenVoiceOS on the server.
+
+With `code=acl_disallowed_type`, the client entry does not permit a message type that the satellite needs. The warning
+also names the `allow-msg` command.
+
+The server log shows each message that the client entry does not permit:
 
 ```text
 policy denied 'speak:synth' from <peer>: acl_disallowed_type (speak:synth not in allowed_types)

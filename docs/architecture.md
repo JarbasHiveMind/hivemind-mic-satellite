@@ -61,6 +61,7 @@ The satellite acts on these messages:
 | `speak:b64_audio.response` | Decode and play the audio. With empty audio, log an error. |
 | `mycroft.audio.play_sound` | Play a sound file |
 | `ovos.utterance.handled` | Log |
+| `hive.policy.denied` | Log a warning, one time for each pair of type and code |
 
 A `play_sound` address that starts with `snd/` resolves to the files in the package: `acknowledge.mp3`, `error.mp3`
 and `start_listening.wav`. Another address must be a file path on the satellite. The server requests
