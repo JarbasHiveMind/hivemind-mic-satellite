@@ -1,5 +1,9 @@
-import pybase64
+import functools
+import hashlib
 import os.path
+import re
+import tempfile
+import pybase64
 from queue import Queue
 from typing import Optional, List
 
@@ -10,9 +14,7 @@ from ovos_bus_client.message import Message
 from ovos_bus_client.session import Session
 from ovos_config import Configuration
 from ovos_plugin_manager.microphone import OVOSMicrophoneFactory, Microphone
-from ovos_plugin_manager.transformer_services import (AudioTransformersService,
-                                                      TTSTransformersService)
-from ovos_plugin_manager.utils.tts_cache import hash_sentence
+from ovos_plugin_manager.transformer_services import (AudioTransformersService)
 from ovos_plugin_manager.vad import OVOSVADFactory, VADEngine
 from ovos_utils.fakebus import FakeBus
 from ovos_utils.log import LOG
@@ -39,11 +41,32 @@ class PlaybackThread(_PT):
         )
 
 
+@functools.cache
+def _audio_dir() -> tempfile.TemporaryDirectory:
+    """The audio directory of this process, removed at exit."""
+    return tempfile.TemporaryDirectory(prefix="hivemind-audio-")
+
+
+def _store_audio(data: bytes, file_name: Optional[str] = None) -> str:
+    """Save received audio and return the path.
+
+    The name is the hash of the content, so a repeated answer takes no more
+    space. Only the extension comes from ``file_name``.
+    """
+    ext = os.path.splitext(file_name or "")[1]
+    if not re.fullmatch(r"\.[A-Za-z0-9]{1,5}", ext):
+        ext = ".wav"
+    if not os.path.isdir(_audio_dir().name):  # a tmp cleaner removed it
+        _audio_dir.cache_clear()
+    path = os.path.join(_audio_dir().name, hashlib.sha256(data).hexdigest() + ext)
+    with open(path, "wb") as f:
+        f.write(data)
+    return path
+
+
 class TTSHandler(BinaryDataCallbacks):
-    def __init__(self, playback: PlaybackThread,
-                 tts_transformers: Optional[TTSTransformersService] = None):
+    def __init__(self, playback: PlaybackThread):
         self.playback: PlaybackThread = playback
-        self.tts_transformers = tts_transformers
         super().__init__()
 
     def handle_receive_tts(self, bin_data: bytes,
@@ -51,16 +74,11 @@ class TTSHandler(BinaryDataCallbacks):
                            lang: str,
                            file_name: str):
         LOG.info(f"Received TTS: {file_name}")
-        wav = f"/tmp/{file_name}"
-        with open(wav, "wb") as f:
-            f.write(bin_data)
+        wav = _store_audio(bin_data, file_name)
 
-        # client-side tts transformers (e.g. per-device sound effects)
-        if self.tts_transformers and self.tts_transformers.plugins:
-            wav, _ = self.tts_transformers.transform(wav, {"lang": lang})
-
-        # queue audio for playback
-        m = Message("speak", {"utterance": utterance, "lang": lang})
+        # queue audio for playback; the playback thread runs the tts_transformers
+        m = Message("speak", {"utterance": utterance, "lang": lang},
+                    {"lang": lang})
         # message is optional, allows G2P plugin to create mouth movements if configured
         self.playback.put(wav, message=m)
 
@@ -90,15 +108,14 @@ class HiveMindMicrophoneClient:
         self.playback: PlaybackThread = PlaybackThread(bus=internal,
                                                        queue=Queue())
         # transformer pipelines: config-gated and opt-in via this device's
-        # mycroft.conf "audio_transformers" / "tts_transformers" sections.
+        # mycroft.conf "audio_transformers" section; the playback thread reads
+        # "tts_transformers" itself.
         # NOTE: if the hivemind server also enables the same pipeline, audio
         # gets processed twice — enable each plugin on exactly one side.
         self.audio_transformers = AudioTransformersService(
             config=Configuration().get("audio_transformers") or {})
-        self.tts_transformers = TTSTransformersService(
-            config=Configuration().get("tts_transformers") or {})
         self.hm_bus = HiveMessageBusClient(
-            bin_callbacks=TTSHandler(self.playback, self.tts_transformers),
+            bin_callbacks=TTSHandler(self.playback),
             internal_bus=internal, **kwargs)
         self.hm_bus.connect(site_id=site_id)
         self.hm_bus.connected_event.wait()
@@ -114,6 +131,8 @@ class HiveMindMicrophoneClient:
                 LOG.error(f"Failed to initialize AudioService: {e}")
                 LOG.warning("Media playback support will be disabled")
         self.running = False
+        self._denied = set()
+        self.hm_bus.on_mycroft("hive.policy.denied", self.handle_policy_denied)
         self.hm_bus.on_mycroft("recognizer_loop:wakeword", self.handle_ww)
         self.hm_bus.on_mycroft("recognizer_loop:record_begin", self.handle_rec_start)
         self.hm_bus.on_mycroft("recognizer_loop:record_end", self.handle_rec_end)
@@ -130,6 +149,23 @@ class HiveMindMicrophoneClient:
         except ImportError:
             LOG.warning("PHAL is not available")
             self.phal = None
+
+    def handle_policy_denied(self, message: Message):
+        """Log each kind of refusal by the server one time."""
+        data = message.data or {}
+        denied_type = data.get("denied_type") or "unknown"
+        code = data.get("code") or "unknown"
+        if (denied_type, code) in self._denied:
+            return
+        self._denied.add((denied_type, code))
+        hint = ""
+        if code == "acl_disallowed_type" and denied_type == "binary":
+            hint = (". The server takes no audio from a client with no allowed message type. "
+                    "Allow the types of this client with: hivemind-core allow-msg <type> <node id>")
+        elif code == "acl_disallowed_type":
+            hint = f". Allow it on the server with: hivemind-core allow-msg {denied_type} <node id>"
+        LOG.warning(f"hivemind-core denied '{denied_type}' (code={code}): "
+                    f"{data.get('reason') or 'no reason given'}{hint}")
 
     def handle_stt_error(self, message: Message):
         LOG.error("STT ERROR - transcription failed!")
@@ -175,13 +211,10 @@ class HiveMindMicrophoneClient:
         if not b64data:
             LOG.error(f"The server could not synthesize: {utt}")
             return
-        audio_file = f"/tmp/{hash_sentence(utt)}.wav"
-        with open(audio_file, "wb") as f:
-            f.write(pybase64.b64decode(b64data))
+        audio_file = _store_audio(pybase64.b64decode(b64data))
         LOG.info(f"TTS: {audio_file}")
-        if self.tts_transformers.plugins:
-            audio_file, _ = self.tts_transformers.transform(
-                audio_file, {"lang": message.data.get("lang")})
+        if message.data.get("lang"):
+            message.context["lang"] = message.data["lang"]
         self.playback.put(audio_file,
                           listen=message.data.get("listen"),
                           message=message)
