@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.11a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.10.11a1) (2026-12-24)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.10.10a1...0.10.11a1)
+
+**Merged pull requests:**
+
+- fix: store received audio in a temporary file, log denials, transform once [\#86](https://github.com/JarbasHiveMind/hivemind-mic-satellite/pull/86) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.10.10a1](https://github.com/JarbasHiveMind/hivemind-mic-satellite/tree/0.10.10a1) (2026-12-23)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-mic-satellite/compare/0.10.9a1...0.10.10a1)

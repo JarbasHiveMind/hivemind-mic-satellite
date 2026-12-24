@@ -68,8 +68,12 @@ and `start_listening.wav`. Another address must be a file path on the satellite.
 
 ## Playback
 
-The satellite writes the received audio to `/tmp/`, applies the TTS transformers and puts the file in the
-`ovos-audio` playback queue.
+The satellite writes each received answer to a new temporary file and puts the file in the `ovos-audio` playback queue.
+The playback thread applies the TTS transformers, plays the audio and then deletes the received file.
+
+The files are in a `hivemind-audio-*` directory in the system temporary directory. Each process has its own directory,
+and removes it at exit. On `SIGTERM`, the satellite stops, closes the connection and removes the directory. A process
+that is killed with `SIGKILL` leaves the directory.
 
 ## Connection
 

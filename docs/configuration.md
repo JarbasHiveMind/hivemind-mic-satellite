@@ -119,8 +119,8 @@ keys:
 }
 ```
 
-The satellite runs a TTS transformer two times on each answer. The satellite code runs it when the audio arrives, and
-the `ovos-audio` playback thread runs it again.
+The satellite runs a TTS transformer one time on each answer. The `ovos-audio` playback thread runs it before it plays
+the audio.
 
 The server can run TTS transformers too. Enable each TTS transformer on one side only. A dialog transformer on the
 server changes the text before TTS. The server does not run audio transformers on the microphone stream of this

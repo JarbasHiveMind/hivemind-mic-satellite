@@ -48,7 +48,7 @@ Then wait 60 seconds and start the satellite again.
 
 ## `server Noise static key CHANGED`
 
-The satellite pins the server key at the first connection, and the server now shows a different key. The satellite
+The satellite pins the server key at the first connection, and the server shows a different key. The satellite
 stops. If you did not install the server again, find the machine that answers at this address. If you did, run:
 
 ```bash
@@ -65,9 +65,14 @@ open...`. The satellite waits and tries again. Make sure that `hivemind-core lis
 
 The link to the server is down. The satellite drops the audio and connects again. Examine the server and the network.
 
-## `policy denied`
+## `policy denied` or `hivemind-core denied`
 
-This message is in the server log. The client entry does not permit a message type that the satellite needs:
+The client entry does not permit a message type that the satellite needs. The satellite log shows the warning
+`hivemind-core denied '<type>' (code=<code>)` with the reason from the server. For the code `acl_disallowed_type`, the
+warning also names the `allow-msg` command. The satellite logs each pair of type and code one time until you start it
+again. Thus examine the start of the log.
+
+The server log shows each refusal:
 
 ```text
 policy denied 'speak:synth' from <peer>: acl_disallowed_type (speak:synth not in allowed_types)
@@ -110,6 +115,8 @@ The user that runs the satellite must have access to the sound devices, usually 
 2. `Failed to play` or `Can't find player for` means that there is no audio player. Refer to
    [Audio playback](configuration.md#audio-playback).
 3. Without the `Received TTS` line, examine the server log for `TTS failed for` and for `policy denied`.
+4. The satellite writes the audio to a file in the system temporary directory. Make sure that this directory is writable
+   and has free space. The `TMPDIR` environment variable selects a different directory.
 
 ## More log detail
 

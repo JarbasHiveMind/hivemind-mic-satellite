@@ -35,7 +35,6 @@ import pybase64
 import pytest
 from json_database import JsonStorage
 from ovos_bus_client.message import Message
-from ovos_plugin_manager.utils.tts_cache import hash_sentence
 from hivemind_bus_client.identity import NodeIdentity
 from hivemind_bus_client.serialization import HiveMindBinaryPayloadType
 
@@ -317,7 +316,7 @@ def test_b64_tts_audio_queued_for_playback(tmp_path):
 
         item = client.playback.queue.get(timeout=5)
         wav = item[0]
-        assert wav == f"/tmp/{hash_sentence(utt)}.wav"
+        assert wav.endswith(".wav")
         with open(wav, "rb") as f:
             assert f.read() == raw, "decoded audio did not match the b64 payload"
     finally:
